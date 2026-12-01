@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/flashcard_models.dart';
 import '../theme/app_colors.dart';
 import '../widgets/placeholder_screen.dart';
-import 'decks_screen.dart';
+import 'manager_screen.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -14,7 +14,7 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   // 0: Главная
-  // 1: Темы
+  // 1: Менеджер
   // 2: Повторение
   // 3: Профиль
   int _currentIndex = 1;
@@ -26,11 +26,11 @@ class _MainShellState extends State<MainShell> {
     setState(() => _decks.insert(0, deck));
   }
 
-  void _toggleDeckFavorite(String deckId) {
+  void _updateDeck(Deck updated) {
     setState(() {
-      final idx = _decks.indexWhere((d) => d.id == deckId);
+      final idx = _decks.indexWhere((d) => d.id == updated.id);
       if (idx != -1) {
-        _decks[idx] = _decks[idx].copyWith(isFavorite: !_decks[idx].isFavorite);
+        _decks[idx] = updated;
       }
     });
   }
@@ -38,40 +38,20 @@ class _MainShellState extends State<MainShell> {
   void _deleteDeck(String deckId) {
     setState(() {
       _decks.removeWhere((d) => d.id == deckId);
-      _cards.removeWhere((c) => c.deckId == deckId);
-    });
-  }
-
-  void _syncDeckCardCount(String deckId) {
-    final count = _cards.where((c) => c.deckId == deckId).length;
-    final idx = _decks.indexWhere((d) => d.id == deckId);
-    if (idx != -1) {
-      final current = _decks[idx];
-      _decks[idx] = current.copyWith(
-        totalCards: count,
-        learnedCards: current.learnedCards.clamp(0, count),
-      );
-    }
-  }
-
-  void _addCard(Flashcard card) {
-    setState(() {
-      _cards.insert(0, card);
-      _syncDeckCardCount(card.deckId);
+      for (var i = 0; i < _cards.length; i++) {
+        if (_cards[i].deckId == deckId) {
+          _cards[i] = _cards[i].copyWith(clearDeck: true);
+        }
+      }
     });
   }
 
   void _updateCard(Flashcard updated) {
     setState(() {
       final idx = _cards.indexWhere((c) => c.id == updated.id);
-      if (idx != -1) _cards[idx] = updated;
-    });
-  }
-
-  void _deleteCard(String cardId, String deckId) {
-    setState(() {
-      _cards.removeWhere((c) => c.id == cardId);
-      _syncDeckCardCount(deckId);
+      if (idx != -1) {
+        _cards[idx] = updated;
+      }
     });
   }
 
@@ -79,15 +59,13 @@ class _MainShellState extends State<MainShell> {
   Widget build(BuildContext context) {
     final pages = [
       const PlaceholderScreen(title: 'Главная'),
-      DecksScreen(
+      ManagerScreen(
         decks: _decks,
         cards: _cards,
         onAddDeck: _addDeck,
-        onToggleDeckFavorite: _toggleDeckFavorite,
+        onUpdateDeck: _updateDeck,
         onDeleteDeck: _deleteDeck,
-        onAddCard: _addCard,
         onUpdateCard: _updateCard,
-        onDeleteCard: _deleteCard,
       ),
       const PlaceholderScreen(title: 'Повторение'),
       const PlaceholderScreen(title: 'Профиль'),
@@ -119,8 +97,8 @@ class _MainShellState extends State<MainShell> {
                 ),
                 Expanded(
                   child: _NavItem(
-                    icon: Icons.grid_view_rounded,
-                    label: 'Темы',
+                    icon: Icons.folder_copy_outlined,
+                    label: 'Менеджер',
                     selected: _currentIndex == 1,
                     onTap: () => setState(() => _currentIndex = 1),
                   ),

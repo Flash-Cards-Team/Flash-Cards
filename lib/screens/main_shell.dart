@@ -4,6 +4,7 @@ import '../models/flashcard_models.dart';
 import '../theme/app_colors.dart';
 import '../widgets/placeholder_screen.dart';
 import 'manager_screen.dart';
+import 'profile_screen.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -68,7 +69,7 @@ class _MainShellState extends State<MainShell> {
         onUpdateCard: _updateCard,
       ),
       const PlaceholderScreen(title: 'Повторение'),
-      const PlaceholderScreen(title: 'Профиль'),
+      const ProfileScreen(),
     ];
 
     return Scaffold(

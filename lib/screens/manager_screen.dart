@@ -64,7 +64,8 @@ class _ManagerScreenState extends State<ManagerScreen> {
     return widget.cards.where((card) {
       final matchesLocation = card.deckId == _currentDeckId;
       final matchesFilter = _filter == _ManagerFilter.all || card.isFavorite;
-      final matchesQuery = q.isEmpty ||
+      final matchesQuery =
+          q.isEmpty ||
           card.question.toLowerCase().contains(q) ||
           card.answer.toLowerCase().contains(q);
       return matchesLocation && matchesFilter && matchesQuery;
@@ -189,7 +190,10 @@ class _ManagerScreenState extends State<ManagerScreen> {
                 hintText: currentDeck == null
                     ? 'Поиск по колодам и карточкам'
                     : 'Поиск по карточкам в колоде',
-                prefixIcon: const Icon(Icons.search, color: AppColors.textSecondary),
+                prefixIcon: Icon(
+                  Icons.search,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
                 suffixIcon: _query.isEmpty
                     ? null
                     : IconButton(
@@ -213,7 +217,8 @@ class _ManagerScreenState extends State<ManagerScreen> {
                 _FilterChipButton(
                   label: 'Избранное',
                   selected: _filter == _ManagerFilter.favorites,
-                  onTap: () => setState(() => _filter = _ManagerFilter.favorites),
+                  onTap: () =>
+                      setState(() => _filter = _ManagerFilter.favorites),
                 ),
               ],
             ),
@@ -226,7 +231,9 @@ class _ManagerScreenState extends State<ManagerScreen> {
                             ? 'Пока пусто.\nСоздайте колоду сверху или добавьте карточку через «+».'
                             : 'В этой колоде пока нет карточек.',
                         textAlign: TextAlign.center,
-                        style: const TextStyle(color: AppColors.textSecondary),
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     )
                   : ListView(
@@ -237,7 +244,8 @@ class _ManagerScreenState extends State<ManagerScreen> {
                             cardsCount: widget.cards
                                 .where((c) => c.deckId == deck.id)
                                 .length,
-                            onOpen: () => setState(() => _currentDeckId = deck.id),
+                            onOpen: () =>
+                                setState(() => _currentDeckId = deck.id),
                             onToggleFavorite: () => widget.onUpdateDeck(
                               deck.copyWith(isFavorite: !deck.isFavorite),
                             ),
@@ -296,7 +304,7 @@ class _DeckTile extends StatelessWidget {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: AppColors.primarySoft,
+                  color: Theme.of(context).colorScheme.primaryContainer,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(deck.icon, color: AppColors.primary),
@@ -316,9 +324,9 @@ class _DeckTile extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       '$cardsCount карточек',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: AppColors.textSecondary,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ],
@@ -349,9 +357,7 @@ class _DeckTile extends StatelessWidget {
                   PopupMenuItem(
                     value: 'fav',
                     child: Text(
-                      deck.isFavorite
-                          ? 'Убрать из избранного'
-                          : 'В избранное',
+                      deck.isFavorite ? 'Убрать из избранного' : 'В избранное',
                     ),
                   ),
                   const PopupMenuItem(
@@ -379,10 +385,7 @@ class _CardTile extends StatelessWidget {
   final Flashcard card;
   final VoidCallback onToggleFavorite;
 
-  const _CardTile({
-    required this.card,
-    required this.onToggleFavorite,
-  });
+  const _CardTile({required this.card, required this.onToggleFavorite});
 
   @override
   Widget build(BuildContext context) {
@@ -393,14 +396,16 @@ class _CardTile extends StatelessWidget {
           width: 40,
           height: 40,
           decoration: BoxDecoration(
-            color: AppColors.background,
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: AppColors.border),
+            border: Border.all(
+              color: Theme.of(context).colorScheme.outlineVariant,
+            ),
           ),
-          child: const Icon(
+          child: Icon(
             Icons.style_outlined,
             size: 20,
-            color: AppColors.textSecondary,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
         title: Text(
@@ -413,13 +418,18 @@ class _CardTile extends StatelessWidget {
             card.answer,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            style: TextStyle(
+              fontSize: 12,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
         ),
         trailing: IconButton(
           icon: Icon(
             card.isFavorite ? Icons.star_rounded : Icons.star_border_rounded,
-            color: card.isFavorite ? AppColors.warning : AppColors.textSecondary,
+            color: card.isFavorite
+                ? AppColors.warning
+                : Theme.of(context).colorScheme.onSurfaceVariant,
           ),
           onPressed: onToggleFavorite,
         ),
@@ -441,15 +451,17 @@ class _FilterChipButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return GestureDetector(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
         decoration: BoxDecoration(
-          color: selected ? AppColors.primary : AppColors.surface,
+          color: selected ? AppColors.primary : colors.surface,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: selected ? AppColors.primary : AppColors.border,
+            color: selected ? AppColors.primary : colors.outlineVariant,
           ),
         ),
         child: Text(
@@ -457,7 +469,7 @@ class _FilterChipButton extends StatelessWidget {
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w600,
-            color: selected ? Colors.white : AppColors.textSecondary,
+            color: selected ? Colors.white : colors.onSurfaceVariant,
           ),
         ),
       ),

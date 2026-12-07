@@ -97,7 +97,9 @@ class MainShellState extends State<MainShell> {
         onDeleteDeck: _deleteDeck,
         onUpdateCard: _updateCard,
       ),
-      const ThesisScreen(),
+       ThesisScreen(
+          key: thesisScreenKey
+      ),
       ProfileScreen(
         themeMode: widget.themeMode,
         onThemeModeChanged: widget.onThemeModeChanged,

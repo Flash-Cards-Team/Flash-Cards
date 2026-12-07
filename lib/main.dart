@@ -26,6 +26,7 @@ class _FlashCardsAppState extends State<FlashCardsApp> {
       darkTheme: AppTheme.darkTheme,
       themeMode: _themeMode,
       home: MainShell(
+        key: mainShellKey,
         themeMode: _themeMode,
         onThemeModeChanged: (themeMode) {
           setState(() => _themeMode = themeMode);

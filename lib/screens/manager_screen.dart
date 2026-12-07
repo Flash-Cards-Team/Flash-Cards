@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/flashcard_models.dart';
 import '../theme/app_colors.dart';
+import 'main_shell.dart';
 
 enum _ManagerFilter { all, favorites }
 
@@ -12,6 +13,7 @@ class ManagerScreen extends StatefulWidget {
   final ValueChanged<Deck> onUpdateDeck;
   final ValueChanged<String> onDeleteDeck;
   final ValueChanged<Flashcard> onUpdateCard;
+  final ValueChanged<Deck>? onPlayDeck;
 
   const ManagerScreen({
     super.key,
@@ -21,6 +23,7 @@ class ManagerScreen extends StatefulWidget {
     required this.onUpdateDeck,
     required this.onDeleteDeck,
     required this.onUpdateCard,
+    this.onPlayDeck,
   });
 
   @override
@@ -66,10 +69,21 @@ class _ManagerScreenState extends State<ManagerScreen> {
       final matchesFilter = _filter == _ManagerFilter.all || card.isFavorite;
       final matchesQuery =
           q.isEmpty ||
-          card.question.toLowerCase().contains(q) ||
-          card.answer.toLowerCase().contains(q);
+              card.question.toLowerCase().contains(q) ||
+              card.answer.toLowerCase().contains(q);
       return matchesLocation && matchesFilter && matchesQuery;
     }).toList();
+  }
+
+  void _handlePlayDeck(Deck deck) {
+    debugPrint('Play tapped: ${deck.name}, state=${mainShellKey.currentState}');
+    mainShellKey.currentState?.openReviewScreen();
+    if (widget.onPlayDeck != null) {
+      widget.onPlayDeck!(deck);
+    } else {
+      // Заглушка для будущей логики запуска колоды
+      debugPrint('Play deck: ${deck.id} (${deck.name})');
+    }
   }
 
   Future<void> _openCreateDeckDialog() async {
@@ -161,9 +175,9 @@ class _ManagerScreenState extends State<ManagerScreen> {
       appBar: AppBar(
         leading: currentDeck != null
             ? IconButton(
-                icon: const Icon(Icons.arrow_back),
-                onPressed: () => setState(() => _currentDeckId = null),
-              )
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => setState(() => _currentDeckId = null),
+        )
             : null,
         title: Text(
           currentDeck?.name ?? 'Менеджер',
@@ -197,12 +211,12 @@ class _ManagerScreenState extends State<ManagerScreen> {
                 suffixIcon: _query.isEmpty
                     ? null
                     : IconButton(
-                        icon: const Icon(Icons.close, size: 18),
-                        onPressed: () {
-                          _searchController.clear();
-                          setState(() => _query = '');
-                        },
-                      ),
+                  icon: const Icon(Icons.close, size: 18),
+                  onPressed: () {
+                    _searchController.clear();
+                    setState(() => _query = '');
+                  },
+                ),
               ),
             ),
             const SizedBox(height: 12),
@@ -226,45 +240,46 @@ class _ManagerScreenState extends State<ManagerScreen> {
             Expanded(
               child: isEmpty
                   ? Center(
-                      child: Text(
-                        currentDeck == null
-                            ? 'Пока пусто.\nСоздайте колоду сверху или добавьте карточку через «+».'
-                            : 'В этой колоде пока нет карточек.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    )
+                child: Text(
+                  currentDeck == null
+                      ? 'Пока пусто.\nСоздайте колоду сверху или добавьте карточку через «+».'
+                      : 'В этой колоде пока нет карточек.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              )
                   : ListView(
-                      children: [
-                        for (final deck in decks) ...[
-                          _DeckTile(
-                            deck: deck,
-                            cardsCount: widget.cards
-                                .where((c) => c.deckId == deck.id)
-                                .length,
-                            onOpen: () =>
-                                setState(() => _currentDeckId = deck.id),
-                            onToggleFavorite: () => widget.onUpdateDeck(
-                              deck.copyWith(isFavorite: !deck.isFavorite),
-                            ),
-                            onRename: () => _openRenameDeckDialog(deck),
-                            onDelete: () => _deleteDeck(deck),
-                          ),
-                          const SizedBox(height: 10),
-                        ],
-                        for (final card in cards) ...[
-                          _CardTile(
-                            card: card,
-                            onToggleFavorite: () => widget.onUpdateCard(
-                              card.copyWith(isFavorite: !card.isFavorite),
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                        ],
-                      ],
+                children: [
+                  for (final deck in decks) ...[
+                    _DeckTile(
+                      deck: deck,
+                      cardsCount: widget.cards
+                          .where((c) => c.deckId == deck.id)
+                          .length,
+                      onOpen: () =>
+                          setState(() => _currentDeckId = deck.id),
+                      onPlay: () => _handlePlayDeck(deck),
+                      onToggleFavorite: () => widget.onUpdateDeck(
+                        deck.copyWith(isFavorite: !deck.isFavorite),
+                      ),
+                      onRename: () => _openRenameDeckDialog(deck),
+                      onDelete: () => _deleteDeck(deck),
                     ),
+                    const SizedBox(height: 10),
+                  ],
+                  for (final card in cards) ...[
+                    _CardTile(
+                      card: card,
+                      onToggleFavorite: () => widget.onUpdateCard(
+                        card.copyWith(isFavorite: !card.isFavorite),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                ],
+              ),
             ),
           ],
         ),
@@ -277,6 +292,7 @@ class _DeckTile extends StatelessWidget {
   final Deck deck;
   final int cardsCount;
   final VoidCallback onOpen;
+  final VoidCallback onPlay;
   final VoidCallback onToggleFavorite;
   final VoidCallback onRename;
   final VoidCallback onDelete;
@@ -285,6 +301,7 @@ class _DeckTile extends StatelessWidget {
     required this.deck,
     required this.cardsCount,
     required this.onOpen,
+    required this.onPlay,
     required this.onToggleFavorite,
     required this.onRename,
     required this.onDelete,
@@ -341,6 +358,13 @@ class _DeckTile extends StatelessWidget {
                     color: AppColors.warning,
                   ),
                 ),
+              IconButton(
+                onPressed: onPlay,
+                icon: const Icon(Icons.play_arrow_rounded, size: 22),
+                color: AppColors.primary,
+                tooltip: 'Запустить колоду',
+                visualDensity: VisualDensity.compact,
+              ),
               PopupMenuButton<String>(
                 icon: const Icon(Icons.more_vert, size: 20),
                 onSelected: (value) {

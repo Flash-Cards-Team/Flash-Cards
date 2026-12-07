@@ -7,6 +7,8 @@ import 'manager_screen.dart';
 import 'review_screen.dart';
 import 'profile_screen.dart';
 
+final GlobalKey<MainShellState> mainShellKey = GlobalKey<MainShellState>();
+
 class MainShell extends StatefulWidget {
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;
@@ -18,15 +20,25 @@ class MainShell extends StatefulWidget {
   });
 
   @override
-  State<MainShell> createState() => _MainShellState();
+  State<MainShell> createState() => MainShellState();
 }
 
-class _MainShellState extends State<MainShell> {
+class MainShellState extends State<MainShell> {
   // 0: Главная
   // 1: Менеджер
   // 2: Повторение
   // 3: Профиль
   int _currentIndex = 1;
+
+  void switchTab(int index) {
+    if (index >= 0 && index <= 3) {
+      setState(() => _currentIndex = index);
+    }
+  }
+
+  void openReviewScreen() {
+    switchTab(2);
+  }
 
   final List<Deck> _decks = [];
   final List<Flashcard> _cards = [];

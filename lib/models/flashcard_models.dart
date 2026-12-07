@@ -15,12 +15,7 @@ class Deck {
     this.icon = Icons.style_outlined,
   });
 
-  Deck copyWith({
-    String? id,
-    String? name,
-    bool? isFavorite,
-    IconData? icon,
-  }) {
+  Deck copyWith({String? id, String? name, bool? isFavorite, IconData? icon}) {
     return Deck(
       id: id ?? this.id,
       name: name ?? this.name,
@@ -35,6 +30,8 @@ class Flashcard {
   final String? deckId; // null — отдельная карточка в корне менеджера
   final String question;
   final String answer;
+  final String topic;
+  final List<String> tags;
   final bool isFavorite;
   final CardDifficulty difficulty;
 
@@ -43,6 +40,8 @@ class Flashcard {
     this.deckId,
     required this.question,
     required this.answer,
+    this.topic = '',
+    this.tags = const [],
     this.isFavorite = false,
     this.difficulty = CardDifficulty.medium,
   });
@@ -53,6 +52,8 @@ class Flashcard {
     bool clearDeck = false,
     String? question,
     String? answer,
+    String? topic,
+    List<String>? tags,
     bool? isFavorite,
     CardDifficulty? difficulty,
   }) {
@@ -61,6 +62,8 @@ class Flashcard {
       deckId: clearDeck ? null : (deckId ?? this.deckId),
       question: question ?? this.question,
       answer: answer ?? this.answer,
+      topic: topic ?? this.topic,
+      tags: tags ?? this.tags,
       isFavorite: isFavorite ?? this.isFavorite,
       difficulty: difficulty ?? this.difficulty,
     );

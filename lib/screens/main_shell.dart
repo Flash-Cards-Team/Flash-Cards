@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/flashcard_models.dart';
 import '../widgets/placeholder_screen.dart';
+import 'create_card_screen.dart';
 import 'manager_screen.dart';
 import 'profile_screen.dart';
 
@@ -62,6 +63,15 @@ class _MainShellState extends State<MainShell> {
     });
   }
 
+  Future<void> _openCreateCard() async {
+    final card = await Navigator.of(context).push<Flashcard>(
+      MaterialPageRoute(builder: (_) => CreateCardScreen(decks: _decks)),
+    );
+    if (card != null && mounted) {
+      setState(() => _cards.insert(0, card));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final pages = [
@@ -82,10 +92,7 @@ class _MainShellState extends State<MainShell> {
     ];
 
     return Scaffold(
-      body: IndexedStack(
-        index: _currentIndex,
-        children: pages,
-      ),
+      body: IndexedStack(index: _currentIndex, children: pages),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surface,
@@ -118,15 +125,7 @@ class _MainShellState extends State<MainShell> {
                 Expanded(
                   child: Center(
                     child: GestureDetector(
-                      onTap: () async {
-                        await Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const PlaceholderScreen(
-                              title: 'Создание и редактирование карточки',
-                            ),
-                          ),
-                        );
-                      },
+                      onTap: _openCreateCard,
                       child: Container(
                         width: 44,
                         height: 44,

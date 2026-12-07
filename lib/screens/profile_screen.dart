@@ -3,11 +3,27 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/app_colors.dart';
 import 'settings_screen.dart';
 
-class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key});
+class ProfileScreen extends StatefulWidget {
+  final ThemeMode themeMode;
+  final ValueChanged<ThemeMode> onThemeModeChanged;
+
+  const ProfileScreen({
+    super.key,
+    required this.themeMode,
+    required this.onThemeModeChanged,
+  });
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  String _profileName = 'Пользователь';
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text(
@@ -28,8 +44,8 @@ class ProfileScreen extends StatelessWidget {
                       Container(
                         width: 88,
                         height: 88,
-                        decoration: const BoxDecoration(
-                          color: AppColors.primarySoft,
+                        decoration: BoxDecoration(
+                          color: colors.primaryContainer,
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(
@@ -39,8 +55,8 @@ class ProfileScreen extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 16),
-                      const Text(
-                        'Пользователь',
+                      Text(
+                        _profileName,
                         style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w700,
@@ -60,7 +76,7 @@ class ProfileScreen extends StatelessWidget {
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(
-                    color: AppColors.primarySoft,
+                    color: colors.primaryContainer,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: const Icon(
@@ -72,14 +88,21 @@ class ProfileScreen extends StatelessWidget {
                   'Настройки',
                   style: TextStyle(fontWeight: FontWeight.w600),
                 ),
-                trailing: const Icon(
+                trailing: Icon(
                   Icons.chevron_right_rounded,
-                  color: AppColors.textSecondary,
+                  color: colors.onSurfaceVariant,
                 ),
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) => const SettingsScreen(),
+                      builder: (_) => SettingsScreen(
+                        themeMode: widget.themeMode,
+                        onThemeModeChanged: widget.onThemeModeChanged,
+                        profileName: _profileName,
+                        onProfileNameChanged: (name) {
+                          setState(() => _profileName = name);
+                        },
+                      ),
                     ),
                   );
                 },

@@ -1,22 +1,22 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
-void main() => runApp(const ThesisApp());
+import '../theme/app_colors.dart';
 
-class ThesisApp extends StatelessWidget {
-  const ThesisApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const MaterialApp(
-      debugShowCheckedModeBanner: false,
-      home: ThesisScreen(),
-    );
-  }
+enum _ScreenMode {
+  deckSelected,
+  noDeckSelected,
 }
 
 class ThesisScreen extends StatefulWidget {
-  const ThesisScreen({super.key});
+  final String initialThesisText;
+  final String initialDisclosureText;
+
+  const ThesisScreen({
+    super.key,
+    this.initialThesisText = 'Тезис',
+    this.initialDisclosureText = 'Раскрытие',
+  });
 
   @override
   State<ThesisScreen> createState() => _ThesisScreenState();
@@ -29,6 +29,17 @@ class _ThesisScreenState extends State<ThesisScreen>
   /// Угол разворота карты: 0 → π (первая половина анимации).
   late final Animation<double> _flipAngle;
 
+  final math.Random _random = math.Random();
+
+  /// Изначально пустой массив словарей с ключами "Thesis" и "Answer".
+  final _cards = [];
+
+  late String thesisText;
+  late String disclosureText;
+
+  // Состояние по умолчанию — колода не выбрана.
+  _ScreenMode _screenMode = _ScreenMode.noDeckSelected;
+
   bool get _isRevealed => _controller.value > 0.5;
 
   static const _duration = Duration(milliseconds: 1200);
@@ -36,6 +47,9 @@ class _ThesisScreenState extends State<ThesisScreen>
   @override
   void initState() {
     super.initState();
+    thesisText = widget.initialThesisText;
+    disclosureText = widget.initialDisclosureText;
+
     _controller = AnimationController(
       vsync: this,
       duration: _duration,
@@ -57,13 +71,50 @@ class _ThesisScreenState extends State<ThesisScreen>
     super.dispose();
   }
 
-  void _toggle() {
-    if (_controller.isAnimating) return;
-    if (_isRevealed) {
-      _controller.reverse(); // возврат в исходное состояние
-    } else {
-      _controller.forward();
+  /// Заменяет содержимое массива карточек на новый список словарей.
+  void setCards(List newCards) {
+    _cards
+      ..clear()
+      ..addAll(newCards);
+  }
+
+  /// Выбирает случайный словарь и обновляет thesisText и disclosureText.
+  void _applyRandomCard() {
+    if (_cards.isEmpty) return;
+    final item = _cards[_random.nextInt(_cards.length)];
+    if (item is Map) {
+      thesisText = (item['Thesis'] ?? widget.initialThesisText).toString();
+      disclosureText =
+          (item['Answer'] ?? widget.initialDisclosureText).toString();
     }
+  }
+
+  /// Переводит экран в состояние с выбранной колодой и картой.
+  void showDeckState() {
+    _controller.stop();
+    _controller.value = 0.0;
+    setState(() {
+      _applyRandomCard();
+      _screenMode = _ScreenMode.deckSelected;
+    });
+  }
+
+  /// Переводит экран в состояние, когда колода не выбрана.
+  void showNoDeckState() {
+    if (_screenMode == _ScreenMode.noDeckSelected) return;
+    _controller.stop();
+    _controller.value = 0.0;
+    setState(() {
+      _screenMode = _ScreenMode.noDeckSelected;
+    });
+  }
+
+  void _onNumberButtonTap(int number) {
+    _controller.stop();
+    _controller.value = 0.0;
+    setState(() {
+      _applyRandomCard();
+    });
   }
 
   void _onCardTap() {
@@ -72,15 +123,26 @@ class _ThesisScreenState extends State<ThesisScreen>
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final screenHeight = MediaQuery.sizeOf(context).height;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F1EA),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(16),
-          // Вся группа (карта + кнопки) — один объект по центру экрана.
-          child: Center(
+          child: _screenMode == _ScreenMode.noDeckSelected
+              ? Center(
+            child: Text(
+              'Колода не выбрана',
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w600,
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+          )
+              : Center(
+            // Вся группа (карта + кнопки) — один объект по центру экрана.
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -89,6 +151,8 @@ class _ThesisScreenState extends State<ThesisScreen>
                   width: double.infinity,
                   child: _FlipCard(
                     angle: _flipAngle,
+                    frontText: thesisText,
+                    backText: disclosureText,
                     onTap: _onCardTap,
                   ),
                 ),
@@ -116,6 +180,7 @@ class _ThesisScreenState extends State<ThesisScreen>
               ? const SizedBox.shrink()
               : Row(
             children: List.generate(5, (i) {
+              final number = i + 1;
               final begin = 0.55 + i * 0.075;
               final end = math.min(0.75 + i * 0.06, 1.0);
               final t = Curves.easeOutBack.transform(
@@ -129,9 +194,9 @@ class _ThesisScreenState extends State<ThesisScreen>
                     child: Transform.translate(
                       offset: Offset(0, 24 * (1 - t)),
                       child: _NumberButton(
-                        number: i + 1,
+                        number: number,
                         enabled: _isRevealed && t > 0.9,
-                        onTap: _toggle,
+                        onTap: () => _onNumberButtonTap(number),
                       ),
                     ),
                   ),
@@ -148,16 +213,33 @@ class _ThesisScreenState extends State<ThesisScreen>
 /// Карта, переворачивающаяся вокруг горизонтальной оси (как карта на столе).
 class _FlipCard extends StatelessWidget {
   final Animation<double> angle;
+  final String frontText;
+  final String backText;
   final VoidCallback onTap;
 
-  const _FlipCard({required this.angle, required this.onTap});
+  const _FlipCard({
+    required this.angle,
+    required this.frontText,
+    required this.backText,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return AnimatedBuilder(
       animation: angle,
       builder: (context, child) {
         final a = angle.value;
+        final isFront = a < math.pi / 2;
+
+        // Лицевая сторона берёт фирменный AppColors.primary,
+        // обратная — вторичный контейнер из темы приложения.
+        final cardColor =
+        isFront ? AppColors.primary : colors.secondaryContainer;
+        final labelColor =
+        isFront ? colors.onPrimary : colors.onSecondaryContainer;
 
         return Transform(
           alignment: Alignment.center,
@@ -165,19 +247,17 @@ class _FlipCard extends StatelessWidget {
             ..setEntry(3, 2, 0.001) // перспектива
             ..rotateX(a),
           child: Material(
-            color: Colors.transparent,
+            color: colors.surface.withValues(alpha: 0),
             child: InkWell(
               onTap: onTap,
               borderRadius: BorderRadius.circular(24),
               child: Ink(
                 decoration: BoxDecoration(
-                  color: a < math.pi / 2
-                      ? const Color(0xFF1E3A5F)
-                      : const Color(0xFFC8A24B),
+                  color: cardColor,
                   borderRadius: BorderRadius.circular(24),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.25),
+                      color: colors.shadow.withValues(alpha: 0.16),
                       blurRadius: 20,
                       offset: const Offset(0, 10),
                     ),
@@ -189,14 +269,18 @@ class _FlipCard extends StatelessWidget {
                   transform: Matrix4.identity()
                     ..setEntry(3, 2, 0.001)
                     ..rotateX(-a),
-                  child: Center(
-                    child: Text(
-                      a < math.pi / 2 ? 'Тезис' : 'Раскрытие',
-                      style: const TextStyle(
-                        fontSize: 42,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                        letterSpacing: 1.5,
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Center(
+                      child: Text(
+                        isFront ? frontText : backText,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 32,
+                          fontWeight: FontWeight.bold,
+                          color: labelColor,
+                          letterSpacing: 1.0,
+                        ),
                       ),
                     ),
                   ),
@@ -223,8 +307,10 @@ class _NumberButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Material(
-      color: const Color(0xFF1E3A5F),
+      color: AppColors.primary,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: enabled ? onTap : null,
@@ -234,10 +320,10 @@ class _NumberButton extends StatelessWidget {
           alignment: Alignment.center,
           child: Text(
             '$number',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 26,
               fontWeight: FontWeight.bold,
-              color: Colors.white,
+              color: colors.onPrimary,
             ),
           ),
         ),

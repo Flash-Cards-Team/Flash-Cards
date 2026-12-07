@@ -3,6 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import '../models/flashcard_models.dart';
 import '../theme/app_colors.dart';
 import 'main_shell.dart';
+import 'review_screen.dart';
+
+/// Общий ключ для доступа к состоянию экрана повторения (`ThesisScreen`).
+/// Передайте его в конструктор `ThesisScreen(key: thesisScreenKey)` при сборке экрана.
+
 
 enum _ManagerFilter { all, favorites }
 
@@ -76,12 +81,34 @@ class _ManagerScreenState extends State<ManagerScreen> {
   }
 
   void _handlePlayDeck(Deck deck) {
+    final deckCards =
+    widget.cards.where((card) => card.deckId == deck.id).toList();
+
+    // ВАЖНО: если у колоды нет карточек/файлов внутри — ничего не происходит.
+    if (deckCards.isEmpty) {
+      return;
+    }
+
+    final mappedCards = deckCards
+        .map(
+        (card) => {
+      'Thesis': card.question.toString(),
+      'Answer': card.answer.toString(),
+    },
+    )
+        .toList();
+
+    final thesisState = thesisScreenKey.currentState;
+    if (thesisState != null) {
+      thesisState.setCards(mappedCards);
+      thesisState.showDeckState();
+    }
+
     debugPrint('Play tapped: ${deck.name}, state=${mainShellKey.currentState}');
     mainShellKey.currentState?.openReviewScreen();
     if (widget.onPlayDeck != null) {
       widget.onPlayDeck!(deck);
     } else {
-      // Заглушка для будущей логики запуска колоды
       debugPrint('Play deck: ${deck.id} (${deck.name})');
     }
   }

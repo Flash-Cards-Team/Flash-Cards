@@ -3,6 +3,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
 
+final GlobalKey<ThesisScreenState> thesisScreenKey =
+GlobalKey<ThesisScreenState>();
+
 enum _ScreenMode {
   deckSelected,
   noDeckSelected,
@@ -19,10 +22,10 @@ class ThesisScreen extends StatefulWidget {
   });
 
   @override
-  State<ThesisScreen> createState() => _ThesisScreenState();
+  State<ThesisScreen> createState() => ThesisScreenState();
 }
 
-class _ThesisScreenState extends State<ThesisScreen>
+class ThesisScreenState extends State<ThesisScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
 
@@ -31,8 +34,8 @@ class _ThesisScreenState extends State<ThesisScreen>
 
   final math.Random _random = math.Random();
 
-  /// Изначально пустой массив словарей с ключами "Thesis" и "Answer".
-  final _cards = [];
+  /// Список словарей с ключами "Thesis" и "Answer".
+  final List _cards = [];
 
   late String thesisText;
   late String disclosureText;
@@ -75,22 +78,31 @@ class _ThesisScreenState extends State<ThesisScreen>
   void setCards(List newCards) {
     _cards
       ..clear()
-      ..addAll(newCards);
+      ..addAll(
+        newCards.whereType().map(
+              (item) => <String, String>{
+            'Thesis':
+            (item['Thesis'] ?? widget.initialThesisText).toString(),
+            'Answer':
+            (item['Answer'] ?? item[' Answer'] ?? widget.initialDisclosureText)
+                .toString(),
+          },
+        ),
+      );
   }
 
   /// Выбирает случайный словарь и обновляет thesisText и disclosureText.
   void _applyRandomCard() {
     if (_cards.isEmpty) return;
     final item = _cards[_random.nextInt(_cards.length)];
-    if (item is Map) {
-      thesisText = (item['Thesis'] ?? widget.initialThesisText).toString();
-      disclosureText =
-          (item['Answer'] ?? widget.initialDisclosureText).toString();
-    }
+    thesisText = item['Thesis'] ?? widget.initialThesisText;
+    disclosureText =
+        item['Answer'] ?? item[' Answer'] ?? widget.initialDisclosureText;
   }
 
-  /// Переводит экран в состояние с выбранной колодой и картой.
+  /// Переводит экран в состояние с выбранной колодой, картой и кнопками.
   void showDeckState() {
+    if (_cards.isEmpty) return;
     _controller.stop();
     _controller.value = 0.0;
     setState(() {

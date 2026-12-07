@@ -7,8 +7,15 @@ void main() {
   runApp(const FlashCardsApp());
 }
 
-class FlashCardsApp extends StatelessWidget {
+class FlashCardsApp extends StatefulWidget {
   const FlashCardsApp({super.key});
+
+  @override
+  State<FlashCardsApp> createState() => _FlashCardsAppState();
+}
+
+class _FlashCardsAppState extends State<FlashCardsApp> {
+  ThemeMode _themeMode = ThemeMode.light;
 
   @override
   Widget build(BuildContext context) {
@@ -16,7 +23,14 @@ class FlashCardsApp extends StatelessWidget {
       title: 'FlashCards',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
-      home: const MainShell(),
+      darkTheme: AppTheme.darkTheme,
+      themeMode: _themeMode,
+      home: MainShell(
+        themeMode: _themeMode,
+        onThemeModeChanged: (themeMode) {
+          setState(() => _themeMode = themeMode);
+        },
+      ),
     );
   }
 }

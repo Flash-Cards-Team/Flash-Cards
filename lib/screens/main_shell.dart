@@ -1,13 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/flashcard_models.dart';
-import '../theme/app_colors.dart';
 import '../widgets/placeholder_screen.dart';
 import 'manager_screen.dart';
 import 'profile_screen.dart';
 
 class MainShell extends StatefulWidget {
-  const MainShell({super.key});
+  final ThemeMode themeMode;
+  final ValueChanged<ThemeMode> onThemeModeChanged;
+
+  const MainShell({
+    super.key,
+    required this.themeMode,
+    required this.onThemeModeChanged,
+  });
 
   @override
   State<MainShell> createState() => _MainShellState();
@@ -69,7 +75,10 @@ class _MainShellState extends State<MainShell> {
         onUpdateCard: _updateCard,
       ),
       const PlaceholderScreen(title: 'Повторение'),
-      const ProfileScreen(),
+      ProfileScreen(
+        themeMode: widget.themeMode,
+        onThemeModeChanged: widget.onThemeModeChanged,
+      ),
     ];
 
     return Scaffold(
@@ -78,9 +87,11 @@ class _MainShellState extends State<MainShell> {
         children: pages,
       ),
       bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          color: AppColors.surface,
-          border: Border(top: BorderSide(color: AppColors.border)),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surface,
+          border: Border(
+            top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+          ),
         ),
         child: SafeArea(
           top: false,
@@ -119,8 +130,8 @@ class _MainShellState extends State<MainShell> {
                       child: Container(
                         width: 44,
                         height: 44,
-                        decoration: const BoxDecoration(
-                          color: AppColors.primary,
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.primary,
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(
@@ -172,7 +183,8 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppColors.primary : AppColors.textSecondary;
+    final colors = Theme.of(context).colorScheme;
+    final color = selected ? colors.primary : colors.onSurfaceVariant;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),

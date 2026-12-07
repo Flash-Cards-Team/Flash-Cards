@@ -4,6 +4,7 @@ import '../models/flashcard_models.dart';
 import '../widgets/placeholder_screen.dart';
 import 'create_card_screen.dart';
 import 'manager_screen.dart';
+import 'review_screen.dart';
 import 'profile_screen.dart';
 
 class MainShell extends StatefulWidget {
@@ -84,7 +85,7 @@ class _MainShellState extends State<MainShell> {
         onDeleteDeck: _deleteDeck,
         onUpdateCard: _updateCard,
       ),
-      const PlaceholderScreen(title: 'Повторение'),
+      const ThesisScreen(),
       ProfileScreen(
         themeMode: widget.themeMode,
         onThemeModeChanged: widget.onThemeModeChanged,

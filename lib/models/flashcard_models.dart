@@ -40,7 +40,7 @@ class Flashcard {
     this.deckId,
     required this.question,
     required this.answer,
-    this.topic = 'Биология',
+    this.topic = '',
     this.tags = const [],
     this.isFavorite = false,
     this.difficulty = CardDifficulty.medium,

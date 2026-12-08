@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flash_cards/main.dart';
 import 'package:flash_cards/models/flashcard_models.dart';
 import 'package:flash_cards/screens/create_card_screen.dart';
+import 'package:flash_cards/theme/app_theme.dart';
 
 void main() {
   testWidgets('FlashCardsApp renders initial screen', (
@@ -119,6 +120,140 @@ void main() {
     expect(find.text('Наука о живых организмах.'), findsOneWidget);
   });
 
+  testWidgets('question and answer fields allow 5,000 characters', (
+    WidgetTester tester,
+  ) async {
+    await pumpWidgetAndOpenCardCreation(tester);
+
+    final longText = List.filled(5001, 'a').join();
+    var questionField = tester.widget<TextField>(find.byType(TextField).first);
+    expect(questionField.maxLength, 5000);
+    await tester.enterText(find.byType(TextField).first, longText);
+    await tester.pump();
+
+    questionField = tester.widget<TextField>(find.byType(TextField).first);
+    expect(questionField.controller!.text.length, 5000);
+    expect(find.text('5000/5000'), findsOneWidget);
+
+    await tester.tap(find.text('Ответ'));
+    await tester.pumpAndSettle();
+    final answerField = tester.widget<TextField>(find.byType(TextField).first);
+    expect(answerField.maxLength, 5000);
+    await tester.enterText(find.byType(TextField).first, longText);
+    await tester.pump();
+
+    expect(answerField.controller!.text.length, 5000);
+    expect(find.text('5000/5000'), findsOneWidget);
+  });
+
+  testWidgets('creates and selects a deck from card creation', (
+    WidgetTester tester,
+  ) async {
+    await pumpWidgetAndOpenCardCreation(tester);
+
+    await tester.tap(find.text('Без колоды'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Создать колоду'));
+    await tester.pumpAndSettle();
+
+    final deckDialog = find.byType(AlertDialog);
+    final deckNameField = find.descendant(
+      of: deckDialog,
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(deckNameField, 'Новая колода');
+    await tester.tap(find.widgetWithText(FilledButton, 'Создать'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Новая колода'), findsOneWidget);
+    await tester.enterText(
+      find.byType(TextField).first,
+      'Вопрос в новой колоде',
+    );
+    await tester.tap(find.text('Ответ'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'Ответ');
+    await tester.tap(find.byTooltip('Сохранить'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Новая колода'), findsOneWidget);
+    await tester.tap(find.text('Новая колода'));
+    await tester.pumpAndSettle();
+    expect(find.text('Вопрос в новой колоде'), findsOneWidget);
+  });
+
+  testWidgets('creates and selects a custom topic', (
+    WidgetTester tester,
+  ) async {
+    await pumpWidgetAndOpenCardCreation(tester);
+
+    expect(find.text('Без колоды'), findsOneWidget);
+    await tester.ensureVisible(find.text('Создать тему'));
+    await tester.tap(find.text('Создать тему'));
+    await tester.pumpAndSettle();
+    final topicDialog = find.byType(AlertDialog);
+    final topicField = find.descendant(
+      of: topicDialog,
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(topicField, 'Астрономия');
+    expect(tester.widget<TextField>(topicField).controller!.text, 'Астрономия');
+    final addTopicButton = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Добавить'),
+    );
+    expect(addTopicButton.onPressed, isNotNull);
+    await tester.tap(find.widgetWithText(FilledButton, 'Добавить'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Новая тема'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(Card).last,
+        matching: find.text('Астрономия'),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byTooltip('Закрыть'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.add));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Биология'));
+    await tester.tap(find.text('Биология'));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView).last, const Offset(0, -500));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Астрономия'), findsOneWidget);
+  });
+
+  testWidgets('card content field uses dark surfaces in dark mode', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.darkTheme,
+        home: const CreateCardScreen(decks: []),
+      ),
+    );
+
+    final theme = Theme.of(tester.element(find.byType(CreateCardScreen)));
+    final contentSurface = tester.widget<Container>(
+      find.byKey(const Key('card-content-surface')),
+    );
+    final textField = tester.widget<TextField>(find.byType(TextField).first);
+
+    expect(theme.brightness, Brightness.dark);
+    expect(
+      (contentSurface.decoration! as BoxDecoration).color,
+      theme.colorScheme.surfaceContainerLow,
+    );
+    expect(
+      textField.decoration!.fillColor,
+      theme.colorScheme.surfaceContainerHighest,
+    );
+  });
+
   testWidgets('saves Russian content, topic, and tags', (
     WidgetTester tester,
   ) async {
@@ -165,6 +300,13 @@ void main() {
       findsOneWidget,
     );
   });
+}
+
+Future<void> pumpWidgetAndOpenCardCreation(WidgetTester tester) async {
+  await tester.pumpWidget(const FlashCardsApp());
+  await tester.pumpAndSettle();
+  await tester.tap(find.byIcon(Icons.add));
+  await tester.pumpAndSettle();
 }
 
 class _CardCreationHarness extends StatefulWidget {

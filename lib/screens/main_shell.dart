@@ -42,6 +42,7 @@ class MainShellState extends State<MainShell> {
 
   final List<Deck> _decks = [];
   final List<Flashcard> _cards = [];
+  final List<String> _customTopics = [];
 
   void _addDeck(Deck deck) {
     setState(() => _decks.insert(0, deck));
@@ -76,9 +77,25 @@ class MainShellState extends State<MainShell> {
     });
   }
 
+  void _addCustomTopic(String topic) {
+    if (_customTopics.any(
+      (existing) => existing.toLowerCase() == topic.toLowerCase(),
+    )) {
+      return;
+    }
+    setState(() => _customTopics.add(topic));
+  }
+
   Future<void> _openCreateCard() async {
     final card = await Navigator.of(context).push<Flashcard>(
-      MaterialPageRoute(builder: (_) => CreateCardScreen(decks: _decks)),
+      MaterialPageRoute(
+        builder: (_) => CreateCardScreen(
+          decks: _decks,
+          additionalTopics: _customTopics,
+          onTopicCreated: _addCustomTopic,
+          onDeckCreated: _addDeck,
+        ),
+      ),
     );
     if (card != null && mounted) {
       setState(() => _cards.insert(0, card));
@@ -97,9 +114,7 @@ class MainShellState extends State<MainShell> {
         onDeleteDeck: _deleteDeck,
         onUpdateCard: _updateCard,
       ),
-       ThesisScreen(
-          key: thesisScreenKey
-      ),
+      ThesisScreen(key: thesisScreenKey),
       ProfileScreen(
         themeMode: widget.themeMode,
         onThemeModeChanged: widget.onThemeModeChanged,
@@ -112,7 +127,9 @@ class MainShellState extends State<MainShell> {
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surface,
           border: Border(
-            top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+            top: BorderSide(
+              color: Theme.of(context).colorScheme.outlineVariant,
+            ),
           ),
         ),
         child: SafeArea(

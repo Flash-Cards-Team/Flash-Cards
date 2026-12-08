@@ -14,21 +14,36 @@ class _TopicOption {
 class CreateCardScreen extends StatefulWidget {
   final List<Deck> decks;
   final Flashcard? existingCard;
+  final List<String> additionalTopics;
+  final ValueChanged<String>? onTopicCreated;
+  final ValueChanged<Deck>? onDeckCreated;
 
-  const CreateCardScreen({super.key, required this.decks, this.existingCard});
+  const CreateCardScreen({
+    super.key,
+    required this.decks,
+    this.existingCard,
+    this.additionalTopics = const [],
+    this.onTopicCreated,
+    this.onDeckCreated,
+  });
 
   @override
   State<CreateCardScreen> createState() => _CreateCardScreenState();
 }
 
 class _CreateCardScreenState extends State<CreateCardScreen> {
+  ColorScheme get _colorScheme => Theme.of(context).colorScheme;
+
   late final TextEditingController _questionController;
   late final TextEditingController _answerController;
   late CardDifficulty _selectedDifficulty;
   late String? _selectedDeckId;
-  String _selectedTopic = 'Биология';
+  late String _selectedTopic;
+  late List<_TopicOption> _topics;
   List<String> _tags = [];
   int _selectedTabIndex = 0;
+
+  static const _maxFieldLength = 5000;
 
   static const _availableTopics = [
     _TopicOption('Биология', Icons.eco, AppColors.primaryAccent),
@@ -50,8 +65,29 @@ class _CreateCardScreenState extends State<CreateCardScreen> {
     _selectedDifficulty =
         widget.existingCard?.difficulty ?? CardDifficulty.easy;
     _selectedDeckId = widget.existingCard?.deckId;
-    _selectedTopic = widget.existingCard?.topic ?? _availableTopics.first.name;
+    _topics = List.of(_availableTopics);
+    for (final topic in widget.additionalTopics) {
+      _addTopicOptionIfMissing(topic);
+    }
+    final existingTopic = widget.existingCard?.topic;
+    if (existingTopic != null && existingTopic.trim().isNotEmpty) {
+      _addTopicOptionIfMissing(existingTopic);
+    }
+    _selectedTopic = existingTopic?.trim().isNotEmpty == true
+        ? existingTopic!
+        : _topics.first.name;
     _tags = List.of(widget.existingCard?.tags ?? const []);
+  }
+
+  void _addTopicOptionIfMissing(String name) {
+    if (_topics.any(
+      (topic) => topic.name.toLowerCase() == name.toLowerCase(),
+    )) {
+      return;
+    }
+    _topics.add(
+      _TopicOption(name, Icons.label_outline, AppColors.primaryAccent),
+    );
   }
 
   @override
@@ -98,10 +134,10 @@ class _CreateCardScreenState extends State<CreateCardScreen> {
     );
   }
 
-  Future<void> _openDeckPicker() {
-    return showModalBottomSheet<void>(
+  Future<void> _openDeckPicker() async {
+    final createDeck = await showModalBottomSheet<bool>(
       context: context,
-      backgroundColor: AppColors.surface,
+      backgroundColor: _colorScheme.surface,
       showDragHandle: true,
       builder: (sheetContext) => SafeArea(
         child: ListView(
@@ -115,11 +151,20 @@ class _CreateCardScreenState extends State<CreateCardScreen> {
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
               ),
             ),
+            if (widget.onDeckCreated != null)
+              ListTile(
+                leading: Icon(
+                  Icons.create_new_folder_outlined,
+                  color: _colorScheme.primary,
+                ),
+                title: const Text('Создать колоду'),
+                onTap: () => Navigator.pop(sheetContext, true),
+              ),
             ListTile(
               leading: const Icon(Icons.folder_open_outlined),
-              title: const Text('Корень'),
+              title: const Text('Без колоды'),
               trailing: _selectedDeckId == null
-                  ? const Icon(Icons.check, color: AppColors.primary)
+                  ? Icon(Icons.check, color: _colorScheme.primary)
                   : null,
               onTap: () {
                 setState(() => _selectedDeckId = null);
@@ -128,10 +173,10 @@ class _CreateCardScreenState extends State<CreateCardScreen> {
             ),
             for (final deck in widget.decks)
               ListTile(
-                leading: Icon(deck.icon, color: AppColors.primary),
+                leading: Icon(deck.icon, color: _colorScheme.primary),
                 title: Text(deck.name),
                 trailing: _selectedDeckId == deck.id
-                    ? const Icon(Icons.check, color: AppColors.primary)
+                    ? Icon(Icons.check, color: _colorScheme.primary)
                     : null,
                 onTap: () {
                   setState(() => _selectedDeckId = deck.id);
@@ -142,12 +187,31 @@ class _CreateCardScreenState extends State<CreateCardScreen> {
         ),
       ),
     );
+    if (createDeck == true && mounted) await _createDeck();
   }
 
-  Future<void> _openTopicPicker() {
-    return showModalBottomSheet<void>(
+  Future<void> _createDeck() async {
+    final onDeckCreated = widget.onDeckCreated;
+    if (!mounted || onDeckCreated == null) return;
+
+    final name = await showDialog<String>(
       context: context,
-      backgroundColor: AppColors.surface,
+      builder: (_) => const _AddDeckDialog(),
+    );
+    if (name == null || !mounted) return;
+
+    final deck = Deck(
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      name: name,
+    );
+    onDeckCreated(deck);
+    setState(() => _selectedDeckId = deck.id);
+  }
+
+  Future<void> _openTopicPicker() async {
+    final selectedTopic = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: _colorScheme.surface,
       showDragHandle: true,
       builder: (sheetContext) => SafeArea(
         child: ListView(
@@ -161,22 +225,47 @@ class _CreateCardScreenState extends State<CreateCardScreen> {
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
               ),
             ),
-            for (final topic in _availableTopics)
+            for (final topic in _topics)
               ListTile(
                 leading: Icon(topic.icon, color: topic.color),
                 title: Text(topic.name),
                 trailing: _selectedTopic == topic.name
-                    ? const Icon(Icons.check, color: AppColors.primary)
+                    ? Icon(Icons.check, color: _colorScheme.primary)
                     : null,
-                onTap: () {
-                  setState(() => _selectedTopic = topic.name);
-                  Navigator.pop(sheetContext);
-                },
+                onTap: () => Navigator.pop(sheetContext, topic.name),
               ),
           ],
         ),
       ),
     );
+
+    if (selectedTopic == null || !mounted) return;
+    setState(() => _selectedTopic = selectedTopic);
+  }
+
+  Future<void> _createTopic() async {
+    final name = await showDialog<String>(
+      context: context,
+      builder: (_) => const _AddTopicDialog(),
+    );
+    if (name == null || !mounted) return;
+
+    final trimmedName = name.trim();
+    if (trimmedName.isEmpty) return;
+
+    final matchingTopic = _topics.where(
+      (topic) => topic.name.toLowerCase() == trimmedName.toLowerCase(),
+    );
+    final isNewTopic = matchingTopic.isEmpty;
+    final topicName = isNewTopic ? trimmedName : matchingTopic.first.name;
+
+    setState(() {
+      _addTopicOptionIfMissing(topicName);
+      _selectedTopic = topicName;
+    });
+    if (isNewTopic) {
+      widget.onTopicCreated?.call(topicName);
+    }
   }
 
   Future<void> _openAddTagDialog() async {
@@ -195,10 +284,12 @@ class _CreateCardScreenState extends State<CreateCardScreen> {
     final selectedDeck = widget.decks.where(
       (deck) => deck.id == _selectedDeckId,
     );
-    final deckName = selectedDeck.isEmpty ? 'Корень' : selectedDeck.first.name;
-    final selectedTopic = _availableTopics.firstWhere(
+    final deckName = selectedDeck.isEmpty
+        ? 'Без колоды'
+        : selectedDeck.first.name;
+    final selectedTopic = _topics.firstWhere(
       (topic) => topic.name == _selectedTopic,
-      orElse: () => _availableTopics.first,
+      orElse: () => _topics.first,
     );
 
     return Scaffold(
@@ -217,7 +308,7 @@ class _CreateCardScreenState extends State<CreateCardScreen> {
         actions: [
           IconButton(
             onPressed: _saveCard,
-            icon: const Icon(Icons.check, color: AppColors.primary),
+            icon: Icon(Icons.check, color: _colorScheme.primary),
             tooltip: 'Сохранить',
           ),
         ],
@@ -243,7 +334,7 @@ class _CreateCardScreenState extends State<CreateCardScreen> {
                   selectedDeck.isEmpty
                       ? Icons.folder_open_outlined
                       : selectedDeck.first.icon,
-                  color: AppColors.primary,
+                  color: _colorScheme.primary,
                 ),
                 title: Text(deckName),
                 trailing: const Icon(Icons.chevron_right),
@@ -275,6 +366,14 @@ class _CreateCardScreenState extends State<CreateCardScreen> {
                 trailing: const Icon(Icons.chevron_right),
               ),
             ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: _createTopic,
+                icon: const Icon(Icons.add),
+                label: const Text('Создать тему'),
+              ),
+            ),
             const SizedBox(height: 24),
             const Text(
               'Теги',
@@ -293,21 +392,27 @@ class _CreateCardScreenState extends State<CreateCardScreen> {
                 _buildDifficultyButton(
                   label: 'Легкая',
                   difficulty: CardDifficulty.easy,
-                  color: AppColors.success,
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? AppColors.darkSuccess
+                      : AppColors.success,
                   icon: Icons.check_circle_outline,
                 ),
                 const SizedBox(width: 8),
                 _buildDifficultyButton(
                   label: 'Средняя',
                   difficulty: CardDifficulty.medium,
-                  color: AppColors.warning,
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? AppColors.darkWarning
+                      : AppColors.warning,
                   icon: Icons.adjust,
                 ),
                 const SizedBox(width: 8),
                 _buildDifficultyButton(
                   label: 'Сложная',
                   difficulty: CardDifficulty.hard,
-                  color: AppColors.danger,
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? AppColors.darkDanger
+                      : AppColors.danger,
                   icon: Icons.local_fire_department_outlined,
                 ),
               ],
@@ -326,21 +431,21 @@ class _CreateCardScreenState extends State<CreateCardScreen> {
       children: [
         ActionChip(
           onPressed: _openAddTagDialog,
-          avatar: const Icon(Icons.add, color: AppColors.primary, size: 18),
+          avatar: Icon(Icons.add, color: _colorScheme.primary, size: 18),
           label: const Text('Добавить тег'),
-          labelStyle: const TextStyle(
-            color: AppColors.primary,
+          labelStyle: TextStyle(
+            color: _colorScheme.primary,
             fontWeight: FontWeight.w600,
           ),
-          backgroundColor: AppColors.primarySoft,
+          backgroundColor: _colorScheme.primaryContainer,
           side: BorderSide.none,
         ),
         for (final tag in _tags)
           InputChip(
             label: Text(tag),
             onDeleted: () => setState(() => _tags.remove(tag)),
-            backgroundColor: AppColors.surface,
-            side: const BorderSide(color: AppColors.border),
+            backgroundColor: _colorScheme.surfaceContainerHighest,
+            side: BorderSide(color: _colorScheme.outlineVariant),
           ),
       ],
     );
@@ -356,7 +461,9 @@ class _CreateCardScreenState extends State<CreateCardScreen> {
           decoration: BoxDecoration(
             border: Border(
               bottom: BorderSide(
-                color: isSelected ? AppColors.primary : AppColors.border,
+                color: isSelected
+                    ? _colorScheme.primary
+                    : _colorScheme.outlineVariant,
                 width: isSelected ? 2.5 : 1,
               ),
             ),
@@ -365,7 +472,9 @@ class _CreateCardScreenState extends State<CreateCardScreen> {
             title,
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: isSelected ? AppColors.primary : AppColors.textSecondary,
+              color: isSelected
+                  ? _colorScheme.primary
+                  : _colorScheme.onSurfaceVariant,
               fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
             ),
           ),
@@ -383,12 +492,13 @@ class _CreateCardScreenState extends State<CreateCardScreen> {
         : 'Введите ответ...';
 
     return Container(
+      key: const Key('card-content-surface'),
       height: 160,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: _colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: _colorScheme.outlineVariant),
       ),
       child: Column(
         children: [
@@ -396,10 +506,13 @@ class _CreateCardScreenState extends State<CreateCardScreen> {
             child: TextField(
               controller: controller,
               maxLines: null,
-              maxLength: 100,
+              maxLength: _maxFieldLength,
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
                 hintText: hint,
+                filled: true,
+                fillColor: _colorScheme.surfaceContainerHighest,
+                hintStyle: TextStyle(color: _colorScheme.onSurfaceVariant),
                 border: InputBorder.none,
                 counterText: '',
               ),
@@ -408,9 +521,9 @@ class _CreateCardScreenState extends State<CreateCardScreen> {
           Align(
             alignment: Alignment.bottomRight,
             child: Text(
-              '${controller.text.length}/100',
-              style: const TextStyle(
-                color: AppColors.textSecondary,
+              '${controller.text.length}/$_maxFieldLength',
+              style: TextStyle(
+                color: _colorScheme.onSurfaceVariant,
                 fontSize: 13,
               ),
             ),
@@ -437,10 +550,10 @@ class _CreateCardScreenState extends State<CreateCardScreen> {
           decoration: BoxDecoration(
             color: isSelected
                 ? color.withValues(alpha: 0.08)
-                : AppColors.surface,
+                : _colorScheme.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: isSelected ? color : AppColors.border,
+              color: isSelected ? color : _colorScheme.outlineVariant,
               width: isSelected ? 1.5 : 1,
             ),
           ),
@@ -464,6 +577,49 @@ class _CreateCardScreenState extends State<CreateCardScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _AddDeckDialog extends StatefulWidget {
+  const _AddDeckDialog();
+
+  @override
+  State<_AddDeckDialog> createState() => _AddDeckDialogState();
+}
+
+class _AddDeckDialogState extends State<_AddDeckDialog> {
+  final TextEditingController _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final name = _controller.text.trim();
+    if (name.isEmpty) return;
+    Navigator.pop(context, name);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Новая колода'),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        decoration: const InputDecoration(hintText: 'Название колоды'),
+        onSubmitted: (_) => _submit(),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Отмена'),
+        ),
+        FilledButton(onPressed: _submit, child: const Text('Создать')),
+      ],
     );
   }
 }
@@ -503,6 +659,61 @@ class _AddTagDialogState extends State<_AddTagDialog> {
           onPressed: () => Navigator.pop(context, _controller.text.trim()),
           child: const Text('Добавить'),
         ),
+      ],
+    );
+  }
+}
+
+class _AddTopicDialog extends StatefulWidget {
+  const _AddTopicDialog();
+
+  @override
+  State<_AddTopicDialog> createState() => _AddTopicDialogState();
+}
+
+class _AddTopicDialogState extends State<_AddTopicDialog> {
+  final TextEditingController _controller = TextEditingController();
+  String? _errorText;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final topic = _controller.text.trim();
+    if (topic.isEmpty) {
+      setState(() => _errorText = 'Введите название темы');
+      return;
+    }
+    Navigator.pop(context, topic);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Новая тема'),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        decoration: InputDecoration(
+          hintText: 'Например: астрономия',
+          errorText: _errorText,
+        ),
+        onChanged: (_) {
+          if (_errorText != null) {
+            setState(() => _errorText = null);
+          }
+        },
+        onSubmitted: (_) => _submit(),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Отмена'),
+        ),
+        FilledButton(onPressed: _submit, child: const Text('Добавить')),
       ],
     );
   }

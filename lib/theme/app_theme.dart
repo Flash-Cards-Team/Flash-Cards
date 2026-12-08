@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+
 import 'app_colors.dart';
 
 class AppTheme {
@@ -8,23 +9,26 @@ class AppTheme {
 
   static ThemeData _buildTheme(Brightness brightness) {
     final isDark = brightness == Brightness.dark;
-    final background =
-        isDark ? const Color(0xFF111318) : AppColors.background;
+    final background = isDark ? const Color(0xFF111318) : AppColors.background;
     final surface = isDark ? const Color(0xFF1B1D24) : AppColors.surface;
-    final textPrimary =
-        isDark ? const Color(0xFFE5E7EB) : AppColors.textPrimary;
-    final textSecondary =
-        isDark ? const Color(0xFF9CA3AF) : AppColors.textSecondary;
+    final textPrimary = isDark
+        ? const Color(0xFFE5E7EB)
+        : AppColors.textPrimary;
+    final textSecondary = isDark
+        ? const Color(0xFF9CA3AF)
+        : AppColors.textSecondary;
     final border = isDark ? const Color(0xFF343740) : AppColors.border;
-    final primarySoft =
-        isDark ? const Color(0xFF29264A) : AppColors.primarySoft;
+    final primarySoft = isDark
+        ? AppColors.darkPrimarySoft
+        : AppColors.primarySoft;
+    final primary = isDark ? AppColors.darkPrimary : AppColors.primary;
     final colorScheme = ColorScheme.fromSeed(
-      seedColor: AppColors.primary,
+      seedColor: primary,
       brightness: brightness,
-      primary: AppColors.primary,
+      primary: primary,
       onPrimary: Colors.white,
       primaryContainer: primarySoft,
-      onPrimaryContainer: AppColors.primary,
+      onPrimaryContainer: primary,
       surface: surface,
       onSurface: textPrimary,
       onSurfaceVariant: textSecondary,
@@ -56,7 +60,10 @@ class AppTheme {
         filled: true,
         fillColor: surface,
         hintStyle: TextStyle(color: textSecondary, fontSize: 14),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 12,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: border),
@@ -67,7 +74,7 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+          borderSide: BorderSide(color: primary, width: 1.5),
         ),
       ),
     );

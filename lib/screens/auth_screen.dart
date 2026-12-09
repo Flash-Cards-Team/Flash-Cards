@@ -25,7 +25,39 @@ class _AuthScreenState extends State<AuthScreen> {
     super.dispose();
   }
 
+  String? _validateEmail(String? value) {
+    final email = value?.trim() ?? '';
+    if (email.isEmpty) return 'Введите e-mail';
+    final emailRegex = RegExp(r'^[\w.+-]+@[\w-]+\.[\w.-]+$');
+    if (!emailRegex.hasMatch(email)) return 'Некорректный e-mail';
+    return null;
+  }
+
+  String? _validatePassword(String? value) {
+    final password = value ?? '';
+    if (password.isEmpty) return 'Введите пароль';
+    if (password.length < 6) return 'Минимум 6 символов';
+    if (password.length > 64) return 'Слишком длинный пароль';
+    return null;
+  }
+
+
   Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() => _isLoading = true);
+
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+
+    widget.onAuthenticated?.call();
+  }
+
+  Future<void> _forgotPassword() async {
+    if (_isLoading) return;
+
     setState(() => _isLoading = true);
 
     await Future<void>.delayed(const Duration(milliseconds: 600));
@@ -114,6 +146,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           labelText: 'E-mail',
                           prefixIcon: Icon(Icons.mail_outline_rounded),
                         ),
+                        validator: _validateEmail,
                       ),
                       const SizedBox(height: 16),
                       TextFormField(
@@ -136,6 +169,7 @@ class _AuthScreenState extends State<AuthScreen> {
                             },
                           ),
                         ),
+                        validator: _validatePassword,
                       ),
                     ],
                   ),
@@ -172,7 +206,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       ),
                       const SizedBox(height: 4),
                       TextButton(
-                        onPressed: _isLoading ? null : _submit,
+                        onPressed: _isLoading ? null : _forgotPassword,
                         child: const Text('Забыли пароль?'),
                       ),
                     ],

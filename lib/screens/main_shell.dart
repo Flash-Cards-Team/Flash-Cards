@@ -59,12 +59,31 @@ class MainShellState extends State<MainShell> {
 
   void _deleteDeck(String deckId) {
     setState(() {
+      final deletedIdx = _decks.indexWhere((d) => d.id == deckId);
+      final parentId = deletedIdx == -1 ? null : _decks[deletedIdx].parentId;
       _decks.removeWhere((d) => d.id == deckId);
-      for (var i = 0; i < _cards.length; i++) {
-        if (_cards[i].deckId == deckId) {
-          _cards[i] = _cards[i].copyWith(clearDeck: true);
+      for (var i = 0; i < _decks.length; i++) {
+        if (_decks[i].parentId == deckId) {
+          _decks[i] = _decks[i].copyWith(
+            parentId: parentId,
+            clearParent: parentId == null,
+          );
         }
       }
+      for (var i = 0; i < _cards.length; i++) {
+        if (_cards[i].deckId == deckId) {
+          _cards[i] = _cards[i].copyWith(
+            deckId: parentId,
+            clearDeck: parentId == null,
+          );
+        }
+      }
+    });
+  }
+
+  void _deleteCard(String cardId) {
+    setState(() {
+      _cards.removeWhere((c) => c.id == cardId);
     });
   }
 
@@ -113,6 +132,7 @@ class MainShellState extends State<MainShell> {
         onUpdateDeck: _updateDeck,
         onDeleteDeck: _deleteDeck,
         onUpdateCard: _updateCard,
+        onDeleteCard: _deleteCard,
       ),
       ThesisScreen(key: thesisScreenKey),
       ProfileScreen(

@@ -1,4 +1,4 @@
-package com.example.flash_cards
+package com.flashcardsteam.FlashCards
 
 import io.flutter.embedding.android.FlutterActivity
 

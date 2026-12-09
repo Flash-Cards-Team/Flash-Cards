@@ -30,7 +30,7 @@ class MainShellState extends State<MainShell> {
   // 1: Менеджер
   // 2: Повторение
   // 3: Профиль
-  int _currentIndex = 1;
+  int _currentIndex = 0;
 
   void switchTab(int index) {
     if (index >= 0 && index <= 3) {

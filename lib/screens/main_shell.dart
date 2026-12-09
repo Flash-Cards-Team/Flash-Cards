@@ -12,11 +12,13 @@ final GlobalKey<MainShellState> mainShellKey = GlobalKey<MainShellState>();
 class MainShell extends StatefulWidget {
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;
+  final VoidCallback onLogout;
 
   const MainShell({
     super.key,
     required this.themeMode,
     required this.onThemeModeChanged,
+    required this.onLogout,
   });
 
   @override
@@ -103,6 +105,7 @@ class MainShellState extends State<MainShell> {
       ProfileScreen(
         themeMode: widget.themeMode,
         onThemeModeChanged: widget.onThemeModeChanged,
+        onLogout: widget.onLogout, // новое
       ),
     ];
 

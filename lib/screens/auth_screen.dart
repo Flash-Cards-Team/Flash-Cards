@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import '../theme/app_colors.dart';
 import 'register_screen.dart';
 import '../utils/validators.dart';
 import 'account_recovery_screen.dart';
@@ -73,10 +72,11 @@ class _AuthScreenState extends State<AuthScreen> {
                             color: colors.primaryContainer,
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(
-                            Icons.lock_person_rounded,
-                            color: AppColors.primary,
-                            size: 48,
+                          child: Image.asset(
+                            Theme.of(context).brightness == Brightness.dark
+                                ? 'sprites/logo_black.png'
+                                : 'sprites/logo.png',
+                            fit: BoxFit.contain,
                           ),
                         ),
                         const SizedBox(height: 16),

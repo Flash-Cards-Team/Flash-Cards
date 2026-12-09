@@ -1,13 +1,12 @@
 import 'package:material_ui/material_ui.dart';
-
 import '../theme/app_colors.dart';
-import 'auth_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;
   final String profileName;
   final ValueChanged<String> onProfileNameChanged;
+  final VoidCallback onLogout;
 
   const SettingsScreen({
     super.key,
@@ -15,6 +14,7 @@ class SettingsScreen extends StatefulWidget {
     required this.onThemeModeChanged,
     required this.profileName,
     required this.onProfileNameChanged,
+    required this.onLogout,
   });
 
   @override
@@ -120,10 +120,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
 
     if (confirmed == true && mounted) {
-      await Navigator.of(context).pushAndRemoveUntil<void>(
-        MaterialPageRoute<void>(builder: (_) => const AuthScreen()),
-        (_) => false,
-      );
+      Navigator.of(context).popUntil((route) => route.isFirst);
+      widget.onLogout();
     }
   }
 

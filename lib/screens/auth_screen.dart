@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'profile_screen.dart';
 import '../theme/app_colors.dart';
 
 class AuthScreen extends StatefulWidget {
@@ -29,21 +28,12 @@ class _AuthScreenState extends State<AuthScreen> {
   Future<void> _submit() async {
     setState(() => _isLoading = true);
 
-    // Имитация запроса к серверу.
     await Future<void>.delayed(const Duration(milliseconds: 600));
 
     if (!mounted) return;
     setState(() => _isLoading = false);
 
-    // Переходим на профиль, заменяя экран авторизации в стеке.
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(
-        builder: (_) => ProfileScreen(
-          themeMode: ThemeMode.system, // или взять из темы
-          onThemeModeChanged: (_) {},
-        ),
-      ),
-    );
+    widget.onAuthenticated?.call();
   }
 
   @override

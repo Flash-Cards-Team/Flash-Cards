@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/app_colors.dart';
 import 'register_screen.dart';
 import '../utils/validators.dart';
+import 'account_recovery_screen.dart';
 
 class AuthScreen extends StatefulWidget {
   final VoidCallback? onAuthenticated;
@@ -29,19 +30,6 @@ class _AuthScreenState extends State<AuthScreen> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
-
-    setState(() => _isLoading = true);
-
-    await Future<void>.delayed(const Duration(milliseconds: 600));
-
-    if (!mounted) return;
-    setState(() => _isLoading = false);
-
-    widget.onAuthenticated?.call();
-  }
-
-  Future<void> _forgotPassword() async {
-    if (_isLoading) return;
 
     setState(() => _isLoading = true);
 
@@ -191,7 +179,22 @@ class _AuthScreenState extends State<AuthScreen> {
                       ),
                       const SizedBox(height: 4),
                       TextButton(
-                        onPressed: _isLoading ? null : _forgotPassword,
+                        onPressed: _isLoading
+                            ? null
+                            : () async {
+                          final recovered = await Navigator.of(context).push<bool>(
+                            MaterialPageRoute<bool>(
+                              builder: (_) => const AccountRecoveryScreen(),
+                            ),
+                          );
+                          if (recovered == true && mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Пароль восстановлен, войдите с новым паролем'),
+                              ),
+                            );
+                          }
+                        },
                         child: const Text('Забыли пароль?'),
                       ),
                       TextButton(

@@ -6,11 +6,13 @@ import 'settings_screen.dart';
 class ProfileScreen extends StatefulWidget {
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;
+  final VoidCallback onLogout;
 
   const ProfileScreen({
     super.key,
     required this.themeMode,
     required this.onThemeModeChanged,
+    required this.onLogout,
   });
 
   @override
@@ -102,6 +104,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         onProfileNameChanged: (name) {
                           setState(() => _profileName = name);
                         },
+                        onLogout: widget.onLogout,
                       ),
                     ),
                   );

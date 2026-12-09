@@ -12,11 +12,13 @@ final GlobalKey<MainShellState> mainShellKey = GlobalKey<MainShellState>();
 class MainShell extends StatefulWidget {
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;
+  final VoidCallback onLogout;
 
   const MainShell({
     super.key,
     required this.themeMode,
     required this.onThemeModeChanged,
+    required this.onLogout,
   });
 
   @override
@@ -28,7 +30,7 @@ class MainShellState extends State<MainShell> {
   // 1: Менеджер
   // 2: Повторение
   // 3: Профиль
-  int _currentIndex = 1;
+  int _currentIndex = 0;
 
   void switchTab(int index) {
     if (index >= 0 && index <= 3) {
@@ -138,6 +140,7 @@ class MainShellState extends State<MainShell> {
       ProfileScreen(
         themeMode: widget.themeMode,
         onThemeModeChanged: widget.onThemeModeChanged,
+        onLogout: widget.onLogout, // новое
       ),
     ];
 

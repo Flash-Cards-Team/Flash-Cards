@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
-import 'profile_screen.dart';
 import '../theme/app_colors.dart';
+import 'register_screen.dart';
+import '../utils/validators.dart';
+import 'account_recovery_screen.dart';
 
 class AuthScreen extends StatefulWidget {
   final VoidCallback? onAuthenticated;
@@ -27,23 +29,16 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+
     setState(() => _isLoading = true);
 
-    // Имитация запроса к серверу.
     await Future<void>.delayed(const Duration(milliseconds: 600));
 
     if (!mounted) return;
     setState(() => _isLoading = false);
 
-    // Переходим на профиль, заменяя экран авторизации в стеке.
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(
-        builder: (_) => ProfileScreen(
-          themeMode: ThemeMode.system, // или взять из темы
-          onThemeModeChanged: (_) {},
-        ),
-      ),
-    );
+    widget.onAuthenticated?.call();
   }
 
   @override
@@ -124,6 +119,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           labelText: 'E-mail',
                           prefixIcon: Icon(Icons.mail_outline_rounded),
                         ),
+                        validator: Validators.email,
                       ),
                       const SizedBox(height: 16),
                       TextFormField(
@@ -146,6 +142,7 @@ class _AuthScreenState extends State<AuthScreen> {
                             },
                           ),
                         ),
+                        validator: Validators.password,
                       ),
                     ],
                   ),
@@ -182,8 +179,40 @@ class _AuthScreenState extends State<AuthScreen> {
                       ),
                       const SizedBox(height: 4),
                       TextButton(
-                        onPressed: _isLoading ? null : _submit,
+                        onPressed: _isLoading
+                            ? null
+                            : () async {
+                          final recovered = await Navigator.of(context).push<bool>(
+                            MaterialPageRoute<bool>(
+                              builder: (_) => const AccountRecoveryScreen(),
+                            ),
+                          );
+                          if (recovered == true && mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Пароль восстановлен, войдите с новым паролем'),
+                              ),
+                            );
+                          }
+                        },
                         child: const Text('Забыли пароль?'),
+                      ),
+                      TextButton(
+                        onPressed: _isLoading
+                            ? null
+                            : () async {
+                          final registered = await Navigator.of(context).push<bool>(
+                            MaterialPageRoute<bool>(
+                              builder: (_) => RegisterScreen(
+                                onRegistered: () => Navigator.of(context).pop(true),
+                              ),
+                            ),
+                          );
+                          if (registered == true && mounted) {
+                            widget.onAuthenticated?.call(); // регистрация = вход
+                          }
+                        },
+                        child: const Text('Нет аккаунта? Зарегистрироваться'),
                       ),
                     ],
                   ),

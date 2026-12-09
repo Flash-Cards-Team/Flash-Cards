@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/app_colors.dart';
 import '../utils/validators.dart';
 
+enum _RecoveryStep { email, code, newPassword }
+
 class AccountRecoveryScreen extends StatefulWidget {
   const AccountRecoveryScreen({super.key});
 
@@ -11,20 +13,27 @@ class AccountRecoveryScreen extends StatefulWidget {
 }
 
 class _AccountRecoveryScreenState extends State<AccountRecoveryScreen> {
-  bool _codeSent = false;
+  _RecoveryStep _step = _RecoveryStep.email;
 
   final _emailFormKey = GlobalKey<FormState>();
   final _codeFormKey = GlobalKey<FormState>();
+  final _passwordFormKey = GlobalKey<FormState>();
 
   final _emailController = TextEditingController();
   final _codeController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _confirmController = TextEditingController();
 
+  bool _obscurePassword = true;
+  bool _obscureConfirm = true;
   bool _isLoading = false;
 
   @override
   void dispose() {
     _emailController.dispose();
     _codeController.dispose();
+    _passwordController.dispose();
+    _confirmController.dispose();
     super.dispose();
   }
 
@@ -37,7 +46,7 @@ class _AccountRecoveryScreenState extends State<AccountRecoveryScreen> {
 
     setState(() {
       _isLoading = false;
-      _codeSent = true;
+      _step = _RecoveryStep.code;
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
@@ -56,20 +65,81 @@ class _AccountRecoveryScreenState extends State<AccountRecoveryScreen> {
     await Future<void>.delayed(const Duration(milliseconds: 600));
     if (!mounted) return;
 
+    setState(() {
+      _isLoading = false;
+      _step = _RecoveryStep.newPassword;
+    });
+  }
+
+  Future<void> _savePassword() async {
+    if (!_passwordFormKey.currentState!.validate()) return;
+
+    setState(() => _isLoading = true);
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    if (!mounted) return;
+
     setState(() => _isLoading = false);
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Пароль успешно восстановлен')),
+      const SnackBar(content: Text('Пароль успешно изменён')),
     );
 
     Navigator.of(context).pop(true);
   }
 
-  void _backToEmail() {
-    setState(() {
-      _codeSent = false;
-      _codeController.clear();
-    });
+  void _goBack() {
+    switch (_step) {
+      case _RecoveryStep.email:
+        Navigator.of(context).pop();
+        break;
+      case _RecoveryStep.code:
+        setState(() {
+          _step = _RecoveryStep.email;
+          _codeController.clear();
+        });
+        break;
+      case _RecoveryStep.newPassword:
+        setState(() {
+          _step = _RecoveryStep.code;
+          _passwordController.clear();
+          _confirmController.clear();
+        });
+        break;
+    }
+  }
+
+  // Заголовки/подзаголовки/иконки для каждого шага.
+  String get _title {
+    switch (_step) {
+      case _RecoveryStep.email:
+        return 'Забыли пароль?';
+      case _RecoveryStep.code:
+        return 'Введите код';
+      case _RecoveryStep.newPassword:
+        return 'Новый пароль';
+    }
+  }
+
+  String get _subtitle {
+    switch (_step) {
+      case _RecoveryStep.email:
+        return 'Укажите e-mail, и мы отправим код для восстановления пароля';
+      case _RecoveryStep.code:
+        return 'Мы отправили 6-значный код на ${_emailController.text.trim()}';
+      case _RecoveryStep.newPassword:
+        return 'Придумайте новый пароль для входа в аккаунт';
+    }
+  }
+
+  IconData get _icon {
+    switch (_step) {
+      case _RecoveryStep.email:
+        return Icons.lock_reset_rounded;
+      case _RecoveryStep.code:
+        return Icons.mark_email_read_outlined;
+      case _RecoveryStep.newPassword:
+        return Icons.password_rounded;
+    }
   }
 
   @override
@@ -84,9 +154,7 @@ class _AccountRecoveryScreenState extends State<AccountRecoveryScreen> {
         ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: _codeSent
-              ? _backToEmail
-              : () => Navigator.of(context).pop(),
+          onPressed: _goBack,
         ),
       ),
       body: SingleChildScrollView(
@@ -94,6 +162,7 @@ class _AccountRecoveryScreenState extends State<AccountRecoveryScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            // Шапка.
             Card(
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 28),
@@ -108,16 +177,14 @@ class _AccountRecoveryScreenState extends State<AccountRecoveryScreen> {
                           shape: BoxShape.circle,
                         ),
                         child: Icon(
-                          _codeSent
-                              ? Icons.mark_email_read_outlined
-                              : Icons.lock_reset_rounded,
+                          _icon,
                           color: AppColors.primary,
                           size: 48,
                         ),
                       ),
                       const SizedBox(height: 16),
                       Text(
-                        _codeSent ? 'Введите код' : 'Забыли пароль?',
+                        _title,
                         style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w700,
@@ -127,11 +194,7 @@ class _AccountRecoveryScreenState extends State<AccountRecoveryScreen> {
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 20),
                         child: Text(
-                          _codeSent
-                              ? 'Мы отправили 6-значный код на '
-                              '${_emailController.text.trim()}'
-                              : 'Укажите e-mail, и мы отправим код '
-                              'для восстановления пароля',
+                          _subtitle,
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 14,
@@ -146,7 +209,8 @@ class _AccountRecoveryScreenState extends State<AccountRecoveryScreen> {
             ),
             const SizedBox(height: 12),
 
-            if (!_codeSent)
+            // Шаг 1 — e-mail.
+            if (_step == _RecoveryStep.email)
               Form(
                 key: _emailFormKey,
                 child: Card(
@@ -170,7 +234,8 @@ class _AccountRecoveryScreenState extends State<AccountRecoveryScreen> {
                 ),
               ),
 
-            if (_codeSent)
+            // Шаг 2 — код.
+            if (_step == _RecoveryStep.code)
               Form(
                 key: _codeFormKey,
                 child: Card(
@@ -204,8 +269,76 @@ class _AccountRecoveryScreenState extends State<AccountRecoveryScreen> {
                 ),
               ),
 
+            // Шаг 3 — новый пароль.
+            if (_step == _RecoveryStep.newPassword)
+              Form(
+                key: _passwordFormKey,
+                child: Card(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 16,
+                    ),
+                    child: Column(
+                      children: [
+                        TextFormField(
+                          controller: _passwordController,
+                          obscureText: _obscurePassword,
+                          textInputAction: TextInputAction.next,
+                          decoration: InputDecoration(
+                            labelText: 'Новый пароль',
+                            prefixIcon:
+                            const Icon(Icons.lock_outline_rounded),
+                            suffixIcon: IconButton(
+                              icon: Icon(
+                                _obscurePassword
+                                    ? Icons.visibility_outlined
+                                    : Icons.visibility_off_outlined,
+                              ),
+                              onPressed: () {
+                                setState(() =>
+                                _obscurePassword = !_obscurePassword);
+                              },
+                            ),
+                          ),
+                          validator: Validators.password,
+                        ),
+                        const SizedBox(height: 16),
+                        TextFormField(
+                          controller: _confirmController,
+                          obscureText: _obscureConfirm,
+                          textInputAction: TextInputAction.done,
+                          onFieldSubmitted: (_) => _savePassword(),
+                          decoration: InputDecoration(
+                            labelText: 'Повторите пароль',
+                            prefixIcon:
+                            const Icon(Icons.lock_outline_rounded),
+                            suffixIcon: IconButton(
+                              icon: Icon(
+                                _obscureConfirm
+                                    ? Icons.visibility_outlined
+                                    : Icons.visibility_off_outlined,
+                              ),
+                              onPressed: () {
+                                setState(() =>
+                                _obscureConfirm = !_obscureConfirm);
+                              },
+                            ),
+                          ),
+                          validator: (value) => Validators.confirmPassword(
+                            value,
+                            _passwordController.text,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+
             const SizedBox(height: 12),
 
+            // Кнопка действия.
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(14),
@@ -215,9 +348,7 @@ class _AccountRecoveryScreenState extends State<AccountRecoveryScreen> {
                     SizedBox(
                       height: 48,
                       child: FilledButton(
-                        onPressed: _isLoading
-                            ? null
-                            : (_codeSent ? _confirmCode : _sendCode),
+                        onPressed: _isLoading ? null : _onPrimaryAction,
                         child: _isLoading
                             ? const SizedBox(
                           width: 22,
@@ -227,19 +358,20 @@ class _AccountRecoveryScreenState extends State<AccountRecoveryScreen> {
                           ),
                         )
                             : Text(
-                          _codeSent ? 'Подтвердить' : 'Отправить код',
+                          _primaryActionLabel,
                           style: const TextStyle(
                             fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    if (_codeSent)
+                    if (_step == _RecoveryStep.code) ...[
+                      const SizedBox(height: 4),
                       TextButton(
                         onPressed: _isLoading ? null : _sendCode,
                         child: const Text('Отправить код повторно'),
                       ),
+                    ],
                   ],
                 ),
               ),
@@ -248,5 +380,27 @@ class _AccountRecoveryScreenState extends State<AccountRecoveryScreen> {
         ),
       ),
     );
+  }
+
+  VoidCallback get _onPrimaryAction {
+    switch (_step) {
+      case _RecoveryStep.email:
+        return _sendCode;
+      case _RecoveryStep.code:
+        return _confirmCode;
+      case _RecoveryStep.newPassword:
+        return _savePassword;
+    }
+  }
+
+  String get _primaryActionLabel {
+    switch (_step) {
+      case _RecoveryStep.email:
+        return 'Отправить код';
+      case _RecoveryStep.code:
+        return 'Подтвердить';
+      case _RecoveryStep.newPassword:
+        return 'Сохранить пароль';
+    }
   }
 }

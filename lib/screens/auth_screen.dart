@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../theme/app_colors.dart';
+import 'register_screen.dart';
+import '../utils/validators.dart';
 
 class AuthScreen extends StatefulWidget {
   final VoidCallback? onAuthenticated;
@@ -24,23 +26,6 @@ class _AuthScreenState extends State<AuthScreen> {
     _passwordController.dispose();
     super.dispose();
   }
-
-  String? _validateEmail(String? value) {
-    final email = value?.trim() ?? '';
-    if (email.isEmpty) return 'Введите e-mail';
-    final emailRegex = RegExp(r'^[\w.+-]+@[\w-]+\.[\w.-]+$');
-    if (!emailRegex.hasMatch(email)) return 'Некорректный e-mail';
-    return null;
-  }
-
-  String? _validatePassword(String? value) {
-    final password = value ?? '';
-    if (password.isEmpty) return 'Введите пароль';
-    if (password.length < 6) return 'Минимум 6 символов';
-    if (password.length > 64) return 'Слишком длинный пароль';
-    return null;
-  }
-
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
@@ -146,7 +131,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           labelText: 'E-mail',
                           prefixIcon: Icon(Icons.mail_outline_rounded),
                         ),
-                        validator: _validateEmail,
+                        validator: Validators.email,
                       ),
                       const SizedBox(height: 16),
                       TextFormField(
@@ -169,7 +154,7 @@ class _AuthScreenState extends State<AuthScreen> {
                             },
                           ),
                         ),
-                        validator: _validatePassword,
+                        validator: Validators.password,
                       ),
                     ],
                   ),
@@ -208,6 +193,23 @@ class _AuthScreenState extends State<AuthScreen> {
                       TextButton(
                         onPressed: _isLoading ? null : _forgotPassword,
                         child: const Text('Забыли пароль?'),
+                      ),
+                      TextButton(
+                        onPressed: _isLoading
+                            ? null
+                            : () async {
+                          final registered = await Navigator.of(context).push<bool>(
+                            MaterialPageRoute<bool>(
+                              builder: (_) => RegisterScreen(
+                                onRegistered: () => Navigator.of(context).pop(true),
+                              ),
+                            ),
+                          );
+                          if (registered == true && mounted) {
+                            widget.onAuthenticated?.call(); // регистрация = вход
+                          }
+                        },
+                        child: const Text('Нет аккаунта? Зарегистрироваться'),
                       ),
                     ],
                   ),

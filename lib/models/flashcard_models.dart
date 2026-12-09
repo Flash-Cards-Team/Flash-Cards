@@ -5,20 +5,30 @@ enum CardDifficulty { easy, medium, hard }
 class Deck {
   final String id;
   final String name;
+  final String? parentId; // null — колода в корне менеджера
   final bool isFavorite;
   final IconData icon;
 
   const Deck({
     required this.id,
     required this.name,
+    this.parentId,
     this.isFavorite = false,
     this.icon = Icons.style_outlined,
   });
 
-  Deck copyWith({String? id, String? name, bool? isFavorite, IconData? icon}) {
+  Deck copyWith({
+    String? id,
+    String? name,
+    String? parentId,
+    bool clearParent = false,
+    bool? isFavorite,
+    IconData? icon,
+  }) {
     return Deck(
       id: id ?? this.id,
       name: name ?? this.name,
+      parentId: clearParent ? null : (parentId ?? this.parentId),
       isFavorite: isFavorite ?? this.isFavorite,
       icon: icon ?? this.icon,
     );

@@ -300,6 +300,82 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('creates nested decks inside another deck and navigates back', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const FlashCardsApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Создать колоду'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      ),
+      'Биология',
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Создать'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Биология'), findsOneWidget);
+    await tester.tap(find.text('Биология'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Создать колоду'));
+    await tester.pumpAndSettle();
+    expect(find.text('Новая подколода'), findsOneWidget);
+    expect(find.text('Внутри: Биология'), findsOneWidget);
+
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      ),
+      'Ботаника',
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Создать'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ботаника'), findsOneWidget);
+    await tester.tap(find.text('Ботаника'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ботаника'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Биология'), findsOneWidget);
+    expect(find.text('Ботаника'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pumpAndSettle();
+    expect(find.text('Менеджер'), findsWidgets);
+    expect(find.text('1 подколод • 0 карточек'), findsOneWidget);
+  });
+
+  testWidgets('deletes a card from the manager', (WidgetTester tester) async {
+    await tester.pumpWidget(const FlashCardsApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.add));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).first, 'Вопрос для удаления');
+    await tester.tap(find.text('Ответ'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'Ответ');
+    await tester.tap(find.byTooltip('Сохранить'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Вопрос для удаления'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Удалить карточку'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Вопрос для удаления'), findsNothing);
+  });
 }
 
 Future<void> pumpWidgetAndOpenCardCreation(WidgetTester tester) async {

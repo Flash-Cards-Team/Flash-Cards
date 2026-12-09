@@ -8,7 +8,6 @@ import 'review_screen.dart';
 /// Общий ключ для доступа к состоянию экрана повторения (`ThesisScreen`).
 /// Передайте его в конструктор `ThesisScreen(key: thesisScreenKey)` при сборке экрана.
 
-
 enum _ManagerFilter { all, favorites }
 
 class ManagerScreen extends StatefulWidget {
@@ -18,6 +17,7 @@ class ManagerScreen extends StatefulWidget {
   final ValueChanged<Deck> onUpdateDeck;
   final ValueChanged<String> onDeleteDeck;
   final ValueChanged<Flashcard> onUpdateCard;
+  final ValueChanged<String> onDeleteCard;
   final ValueChanged<Deck>? onPlayDeck;
 
   const ManagerScreen({
@@ -28,6 +28,7 @@ class ManagerScreen extends StatefulWidget {
     required this.onUpdateDeck,
     required this.onDeleteDeck,
     required this.onUpdateCard,
+    required this.onDeleteCard,
     this.onPlayDeck,
   });
 
@@ -56,14 +57,28 @@ class _ManagerScreenState extends State<ManagerScreen> {
   }
 
   List<Deck> get _visibleDecks {
-    if (_currentDeckId != null) return const [];
     final q = _query.trim().toLowerCase();
 
     return widget.decks.where((deck) {
+      final matchesLocation = deck.parentId == _currentDeckId;
       final matchesFilter = _filter == _ManagerFilter.all || deck.isFavorite;
       final matchesQuery = q.isEmpty || deck.name.toLowerCase().contains(q);
-      return matchesFilter && matchesQuery;
+      return matchesLocation && matchesFilter && matchesQuery;
     }).toList();
+  }
+
+  Set<String> _collectDescendantDeckIds(String rootDeckId) {
+    final result = <String>{rootDeckId};
+    final queue = <String>[rootDeckId];
+    while (queue.isNotEmpty) {
+      final currentId = queue.removeLast();
+      for (final deck in widget.decks) {
+        if (deck.parentId == currentId && result.add(deck.id)) {
+          queue.add(deck.id);
+        }
+      }
+    }
+    return result;
   }
 
   List<Flashcard> get _visibleCards {
@@ -74,15 +89,16 @@ class _ManagerScreenState extends State<ManagerScreen> {
       final matchesFilter = _filter == _ManagerFilter.all || card.isFavorite;
       final matchesQuery =
           q.isEmpty ||
-              card.question.toLowerCase().contains(q) ||
-              card.answer.toLowerCase().contains(q);
+          card.question.toLowerCase().contains(q) ||
+          card.answer.toLowerCase().contains(q);
       return matchesLocation && matchesFilter && matchesQuery;
     }).toList();
   }
 
   void _handlePlayDeck(Deck deck) {
+    final deckIds = _collectDescendantDeckIds(deck.id);
     final deckCards =
-    widget.cards.where((card) => card.deckId == deck.id).toList();
+        widget.cards.where((card) => deckIds.contains(card.deckId)).toList();
 
     // ВАЖНО: если у колоды нет карточек/файлов внутри — ничего не происходит.
     if (deckCards.isEmpty) {
@@ -91,11 +107,11 @@ class _ManagerScreenState extends State<ManagerScreen> {
 
     final mappedCards = deckCards
         .map(
-        (card) => {
-      'Thesis': card.question.toString(),
-      'Answer': card.answer.toString(),
-    },
-    )
+          (card) => {
+            'Thesis': card.question.toString(),
+            'Answer': card.answer.toString(),
+          },
+        )
         .toList();
 
     final thesisState = thesisScreenKey.currentState;
@@ -115,15 +131,32 @@ class _ManagerScreenState extends State<ManagerScreen> {
 
   Future<void> _openCreateDeckDialog() async {
     final nameCtrl = TextEditingController();
+    final parentDeck = _currentDeck;
 
     final created = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Новая колода'),
-        content: TextField(
-          controller: nameCtrl,
-          autofocus: true,
-          decoration: const InputDecoration(hintText: 'Название колоды'),
+        title: Text(parentDeck == null ? 'Новая колода' : 'Новая подколода'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (parentDeck != null) ...[
+              Text(
+                'Внутри: ${parentDeck.name}',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
+            TextField(
+              controller: nameCtrl,
+              autofocus: true,
+              decoration: const InputDecoration(hintText: 'Название колоды'),
+            ),
+          ],
         ),
         actions: [
           TextButton(
@@ -146,6 +179,7 @@ class _ManagerScreenState extends State<ManagerScreen> {
         Deck(
           id: DateTime.now().microsecondsSinceEpoch.toString(),
           name: nameCtrl.text.trim(),
+          parentId: _currentDeckId,
         ),
       );
     }
@@ -186,7 +220,7 @@ class _ManagerScreenState extends State<ManagerScreen> {
 
   void _deleteDeck(Deck deck) {
     if (_currentDeckId == deck.id) {
-      setState(() => _currentDeckId = null);
+      setState(() => _currentDeckId = deck.parentId);
     }
     widget.onDeleteDeck(deck.id);
   }
@@ -202,21 +236,21 @@ class _ManagerScreenState extends State<ManagerScreen> {
       appBar: AppBar(
         leading: currentDeck != null
             ? IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => setState(() => _currentDeckId = null),
-        )
+                icon: const Icon(Icons.arrow_back),
+                onPressed: () =>
+                    setState(() => _currentDeckId = currentDeck.parentId),
+              )
             : null,
         title: Text(
           currentDeck?.name ?? 'Менеджер',
           style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
         ),
         actions: [
-          if (currentDeck == null)
-            IconButton(
-              onPressed: _openCreateDeckDialog,
-              icon: const Icon(Icons.create_new_folder_outlined, size: 24),
-              tooltip: 'Создать колоду',
-            ),
+          IconButton(
+            onPressed: _openCreateDeckDialog,
+            icon: const Icon(Icons.create_new_folder_outlined, size: 24),
+            tooltip: 'Создать колоду',
+          ),
         ],
       ),
       body: Padding(
@@ -230,7 +264,7 @@ class _ManagerScreenState extends State<ManagerScreen> {
               decoration: InputDecoration(
                 hintText: currentDeck == null
                     ? 'Поиск по колодам и карточкам'
-                    : 'Поиск по карточкам в колоде',
+                    : 'Поиск по подколодам и карточкам',
                 prefixIcon: Icon(
                   Icons.search,
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -238,12 +272,12 @@ class _ManagerScreenState extends State<ManagerScreen> {
                 suffixIcon: _query.isEmpty
                     ? null
                     : IconButton(
-                  icon: const Icon(Icons.close, size: 18),
-                  onPressed: () {
-                    _searchController.clear();
-                    setState(() => _query = '');
-                  },
-                ),
+                        icon: const Icon(Icons.close, size: 18),
+                        onPressed: () {
+                          _searchController.clear();
+                          setState(() => _query = '');
+                        },
+                      ),
               ),
             ),
             const SizedBox(height: 12),
@@ -267,46 +301,58 @@ class _ManagerScreenState extends State<ManagerScreen> {
             Expanded(
               child: isEmpty
                   ? Center(
-                child: Text(
-                  currentDeck == null
-                      ? 'Пока пусто.\nСоздайте колоду сверху или добавьте карточку через «+».'
-                      : 'В этой колоде пока нет карточек.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              )
+                      child: Text(
+                        currentDeck == null
+                            ? 'Пока пусто.\nСоздайте колоду сверху или добавьте карточку через «+».'
+                            : 'В этой колоде пока пусто.\nСоздайте подколоду сверху или добавьте карточку через «+».',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    )
                   : ListView(
-                children: [
-                  for (final deck in decks) ...[
-                    _DeckTile(
-                      deck: deck,
-                      cardsCount: widget.cards
-                          .where((c) => c.deckId == deck.id)
-                          .length,
-                      onOpen: () =>
-                          setState(() => _currentDeckId = deck.id),
-                      onPlay: () => _handlePlayDeck(deck),
-                      onToggleFavorite: () => widget.onUpdateDeck(
-                        deck.copyWith(isFavorite: !deck.isFavorite),
-                      ),
-                      onRename: () => _openRenameDeckDialog(deck),
-                      onDelete: () => _deleteDeck(deck),
+                      children: [
+                        for (final deck in decks) ...[
+                          Builder(
+                            builder: (_) {
+                              final descendantIds =
+                                  _collectDescendantDeckIds(deck.id);
+                              final subDecksCount = widget.decks
+                                  .where((d) => d.parentId == deck.id)
+                                  .length;
+                              final cardsCount = widget.cards
+                                  .where((c) => descendantIds.contains(c.deckId))
+                                  .length;
+                              return _DeckTile(
+                                deck: deck,
+                                subDecksCount: subDecksCount,
+                                cardsCount: cardsCount,
+                                onOpen: () =>
+                                    setState(() => _currentDeckId = deck.id),
+                                onPlay: () => _handlePlayDeck(deck),
+                                onToggleFavorite: () => widget.onUpdateDeck(
+                                  deck.copyWith(isFavorite: !deck.isFavorite),
+                                ),
+                                onRename: () => _openRenameDeckDialog(deck),
+                                onDelete: () => _deleteDeck(deck),
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 10),
+                        ],
+                        for (final card in cards) ...[
+                          _CardTile(
+                            card: card,
+                            onToggleFavorite: () => widget.onUpdateCard(
+                              card.copyWith(isFavorite: !card.isFavorite),
+                            ),
+                            onDelete: () => widget.onDeleteCard(card.id),
+                          ),
+                          const SizedBox(height: 10),
+                        ],
+                      ],
                     ),
-                    const SizedBox(height: 10),
-                  ],
-                  for (final card in cards) ...[
-                    _CardTile(
-                      card: card,
-                      onToggleFavorite: () => widget.onUpdateCard(
-                        card.copyWith(isFavorite: !card.isFavorite),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                  ],
-                ],
-              ),
             ),
           ],
         ),
@@ -317,6 +363,7 @@ class _ManagerScreenState extends State<ManagerScreen> {
 
 class _DeckTile extends StatelessWidget {
   final Deck deck;
+  final int subDecksCount;
   final int cardsCount;
   final VoidCallback onOpen;
   final VoidCallback onPlay;
@@ -326,6 +373,7 @@ class _DeckTile extends StatelessWidget {
 
   const _DeckTile({
     required this.deck,
+    required this.subDecksCount,
     required this.cardsCount,
     required this.onOpen,
     required this.onPlay,
@@ -336,6 +384,10 @@ class _DeckTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final subtitleText = subDecksCount > 0
+        ? '$subDecksCount подколод • $cardsCount карточек'
+        : '$cardsCount карточек';
+
     return Card(
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
@@ -367,7 +419,7 @@ class _DeckTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '$cardsCount карточек',
+                      subtitleText,
                       style: TextStyle(
                         fontSize: 12,
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -435,8 +487,13 @@ class _DeckTile extends StatelessWidget {
 class _CardTile extends StatelessWidget {
   final Flashcard card;
   final VoidCallback onToggleFavorite;
+  final VoidCallback onDelete;
 
-  const _CardTile({required this.card, required this.onToggleFavorite});
+  const _CardTile({
+    required this.card,
+    required this.onToggleFavorite,
+    required this.onDelete,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -475,14 +532,27 @@ class _CardTile extends StatelessWidget {
             ),
           ),
         ),
-        trailing: IconButton(
-          icon: Icon(
-            card.isFavorite ? Icons.star_rounded : Icons.star_border_rounded,
-            color: card.isFavorite
-                ? AppColors.warning
-                : Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-          onPressed: onToggleFavorite,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              icon: Icon(
+                card.isFavorite ? Icons.star_rounded : Icons.star_border_rounded,
+                color: card.isFavorite
+                    ? AppColors.warning
+                    : Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+              onPressed: onToggleFavorite,
+            ),
+            IconButton(
+              icon: const Icon(
+                Icons.delete_outline,
+                color: AppColors.danger,
+              ),
+              tooltip: 'Удалить карточку',
+              onPressed: onDelete,
+            ),
+          ],
         ),
       ),
     );
